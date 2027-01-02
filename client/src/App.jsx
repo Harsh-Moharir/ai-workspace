@@ -9,7 +9,7 @@ import { MonacoBinding } from 'y-monaco'
 self.MonacoEnvironment = { getWorker: () => new editorWorker() }
 loader.config({ monaco })
 
-export default function App() {
+function Room({ roomId }) {
   const [editor, setEditor] = useState(null)
 
   useEffect(() => {
@@ -17,11 +17,11 @@ export default function App() {
     const doc = new Y.Doc()
     const provider = new HocuspocusProvider({
       url: 'ws://localhost:1234',
-      name: 'test-room',
+      name: roomId,
       document: doc,
     })
     const model = editor.getModel()
-    model.setEOL(0) // same line endings on Windows and Mac
+    model.setEOL(0)
     const binding = new MonacoBinding(
       doc.getText('main'), model, new Set([editor]), provider.awareness
     )
@@ -30,13 +30,24 @@ export default function App() {
       provider.destroy()
       doc.destroy()
     }
-  }, [editor])
+  }, [editor, roomId])
 
   return (
-    <Editor
-      height="90vh"
-      defaultLanguage="javascript"
-      onMount={(instance) => setEditor(instance)}
-    />
+    <>
+      <button onClick={() => navigator.clipboard.writeText(window.location.href)}>
+        Copy invite link
+      </button>
+      <Editor height="90vh" defaultLanguage="javascript" onMount={setEditor} />
+    </>
   )
+}
+
+export default function App() {
+  const match = window.location.pathname.match(/^\/room\/([\w-]+)/)
+  if (match) return <Room roomId={match[1]} />
+
+  const createRoom = () => {
+    window.location.href = `/room/${crypto.randomUUID()}`
+  }
+  return <button onClick={createRoom}>Create room</button>
 }
